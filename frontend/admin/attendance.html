@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - PMS Admin</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Admin</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="companies.html">Companies</a>
+                <a href="jobs.html">Jobs</a>
+                <a href="students.html">Students</a>
+                <a href="attendance.html" class="active">Attendance</a>
+                <a href="placements.html">Placements</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Manage Attendance</h2>
+                <div class="user-info">
+                    <span id="user-name">Admin</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3>Mark Daily Attendance</h3>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <label for="company-filter" style="font-weight:bold;">Company:</label>
+                            <select id="company-filter" class="form-control" style="width: auto;">
+                                <option value="">-- All (General) --</option>
+                            </select>
+
+                            <label for="attendance-date" style="font-weight:bold;">Date:</label>
+                            <input type="date" id="attendance-date" class="form-control">
+                        </div>
+                    </div>
+
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Course</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            App.checkAuth(['admin', 'superadmin']);
+
+            const tableBody = document.querySelector('#attendance-table tbody');
+            const dateInput = document.getElementById('attendance-date');
+            const companySelect = document.getElementById('company-filter');
+
+            // Set default date to today
+            dateInput.valueAsDate = new Date();
+
+            // Load Companies
+            async function loadCompanies() {
+                const response = await App.request('/admin/companies.php');
+                if (response.success) {
+                    response.message.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c.id;
+                        opt.textContent = c.name;
+                        companySelect.appendChild(opt);
+                    });
+                }
+            }
+
+            dateInput.addEventListener('change', loadAttendance);
+            companySelect.addEventListener('change', loadAttendance);
+
+            async function loadAttendance() {
+                const date = dateInput.value;
+                const companyId = companySelect.value;
+
+                let url = `/admin/attendance.php?date=${date}`;
+                if (companyId) {
+                    url += `&company_id=${companyId}`;
+                }
+
+                const response = await App.request(url);
+
+                if (response.success) {
+                    const logs = response.logs || [];
+
+                    if (logs.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No verified students found.</td></tr>';
+                        return;
+                    }
+
+                    tableBody.innerHTML = logs.map(s => {
+                        const status = s.status || ''; // Default empty if not set
+                        const isPresent = status === 'present' ? 'checked' : '';
+                        const isAbsent = status === 'absent' ? 'checked' : '';
+                        const isLate = status === 'late' ? 'checked' : '';
+
+                        // If not marked yet, don't check any radio (or default to something if preferred)
+                        // User request: "mark attendance" implies active marking. Let's keep existing logic but maybe default absent if strict?
+                        // For now, let's keep it as is: check if status exists.
+
+                        return `
+                        <tr data-id="${s.student_id}">
+                            <td>${s.name}</td>
+                            <td>${s.email}</td>
+                            <td>${s.course}</td>
+                            <td>
+                                <label style="margin-right:5px;"><input type="radio" name="status-${s.student_id}" value="present" ${isPresent}> Present</label>
+                                <label style="margin-right:5px;"><input type="radio" name="status-${s.student_id}" value="absent" ${isAbsent}> Absent</label>
+                                <label><input type="radio" name="status-${s.student_id}" value="late" ${isLate}> Late</label>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control remarks-input" value="${s.remarks || ''}" placeholder="Optional info">
+                            </td>
+                            <td>
+                                <button class="btn" style="padding:2px 8px; font-size:0.8rem;" onclick="saveRow(${s.student_id})">Save</button>
+                            </td>
+                        </tr>
+                    `}).join('');
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">Failed to load data.</td></tr>';
+                }
+            }
+
+            window.saveRow = async (studentId) => {
+                const date = dateInput.value;
+                const companyId = companySelect.value;
+                const statusRadios = document.getElementsByName(`status-${studentId}`);
+                let status = null;
+                for (const r of statusRadios) {
+                    if (r.checked) status = r.value;
+                }
+
+                if (!status) {
+                    App.showAlert('Please select a status first.');
+                    return;
+                }
+
+                // Find row to get remarks
+                const row = document.querySelector(`tr[data-id="${studentId}"]`);
+                const remarks = row.querySelector('.remarks-input').value;
+
+                const response = await App.request('/admin/attendance.php', 'POST', {
+                    student_id: studentId,
+                    date: date,
+                    company_id: companyId,
+                    status: status,
+                    remarks: remarks
+                });
+
+                if (response.success) {
+                    App.showAlert('Saved!', 'success');
+                } else {
+                    App.showAlert(response.message);
+                }
+            };
+
+            await loadCompanies();
+            loadAttendance();
+        });
+    </script>
+</body>
+
+</html>

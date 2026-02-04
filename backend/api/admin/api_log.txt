@@ -1,0 +1,459 @@
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+
+Request Date: 2026-02-01
+Rows Found: 1
+Data: Array
+(
+    [0] => Array
+        (
+            [student_id] => 2
+            [name] => Nayan 
+            [email] => n@n.com
+            [course] => be it 
+            [batch] => 2027
+            [status] => 
+            [remarks] => 
+        )
+
+)
+

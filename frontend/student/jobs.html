@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs - PMS</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Student</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="profile.html">My Profile</a>
+                <a href="jobs.html" class="active">View Jobs</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h2>Available Jobs</h2>
+                    <input type="text" id="search-input" placeholder="Search jobs..." class="form-control"
+                        style="width: 300px;">
+                </div>
+                <div class="user-info">
+                    <span id="user-name">Student</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div id="alert-box" class="alert"></div>
+                <div id="jobs-container">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = App.checkAuth('student');
+            if (!user) return;
+
+            const container = document.getElementById('jobs-container');
+
+            async function loadJobs() {
+                const response = await App.request('/student/jobs.php');
+                if (response.success) {
+                    if (response.message.length === 0) {
+                        container.innerHTML = '<p>No jobs available currently.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = response.message.map(job => `
+                        <div class="card">
+                            <div style="display:flex; justify-content:space-between; align-items:start;">
+                                <div>
+                                    <h3 style="margin-bottom: 5px; color: var(--primary-color);">${job.title}</h3>
+                                    <h4 style="margin-bottom: 10px; color: #555;">${job.company_name}</h4>
+                                    <p><strong>Location:</strong> ${job.location || 'Remote'}</p>
+                                    <p><strong>Salary:</strong> ${job.salary || 'Not Disclosed'}</p>
+                                    <p style="margin-top: 10px;">${job.description || ''}</p>
+                                    <p style="margin-top: 5px; font-size: 0.9rem; color: #666;"><strong>Criteria:</strong> ${job.criteria || 'None'}</p>
+                                </div>
+                                <div>
+                                <div>
+                                    ${job.has_applied > 0
+                            ? '<button class="btn" disabled style="background-color: #ccc; cursor: not-allowed;">Applied</button>'
+                            : `<button class="btn" style="background-color: #4CAF50; margin-bottom: 5px;" onclick="applyForJob(${job.id})">Interested</button>`
+                        }
+                                    ${job.has_applied > 0 ? '' : '<button class="btn btn-danger" onclick="this.closest(\'.card\').style.display=\'none\'">Not Interested</button>'}
+                                </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            window.applyForJob = async (jobId) => {
+                if (confirm('Are you sure you want to apply for this job?')) {
+                    const response = await App.request('/student/apply.php', 'POST', { job_id: jobId });
+                    if (response.success) {
+                        App.showAlert('Applied successfully!', 'success');
+                    } else {
+                        App.showAlert(response.message);
+                    }
+                }
+            };
+
+            loadJobs();
+
+            // Search Functionality
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('keyup', () => {
+                const filter = searchInput.value.toLowerCase();
+                const jobCards = container.getElementsByClassName('card');
+
+                Array.from(jobCards).forEach(card => {
+                    const title = card.querySelector('h3').textContent.toLowerCase();
+                    const company = card.querySelector('h4').textContent.toLowerCase();
+                    const details = card.innerText.toLowerCase(); // Search all text in card
+
+                    if (title.includes(filter) || company.includes(filter) || details.includes(filter)) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - PMS</title>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <h2 class="auth-title">Welcome Back</h2>
+            <div id="alert-box" class="alert"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Login</button>
+            </form>
+            <p style="margin-top: 15px; text-align: center;">
+                Don't have an account? <a href="register.html" style="color: var(--primary-color);">Register</a>
+            </p>
+            <p style="margin-top: 10px; text-align: center;">
+                <a href="index.html" style="color: #777;">Back to Home</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                App.showAlert('Please fill in all fields');
+                return;
+            }
+
+            const response = await App.request('/auth/login.php', 'POST', { email, password });
+
+            if (response.success) {
+                App.saveUser(response.message.user); // Original saveUser
+
+                // We need to parse the response properly. 
+                // login.php returns: { success: true, message: { role: '...', user: {...} } } OR merged array
+                // Let's look at login.php again. 
+                // Response::success(['role' => $user->role, 'user' => [...]], 'Login successful');
+                // This outputs: { "success": true, "message": "Login successful", "role": "...", "user": {...} }
+                // WAIT. Response::success merges data?
+                // public static function success($data = [], $message = 'Success') {
+                //    self::json(array_merge(['success' => true, 'message' => $message], $data), 200);
+                // }
+                // Yes. So response.role and response.user are at top level.
+
+                const userData = { ...response.user, role: response.role };
+                App.saveUser(userData);
+                App.showAlert('Login Successful! Redirecting...', 'success');
+
+                setTimeout(() => {
+                    if (response.role === 'superadmin') window.location.href = 'superadmin/dashboard.html';
+                    else if (response.role === 'admin') window.location.href = 'admin/dashboard.html';
+                    else window.location.href = 'student/dashboard.html';
+                }, 1000);
+            } else {
+                App.showAlert(response.message || 'Login failed');
+            }
+        });
+    </script>
+</body>
+
+</html>

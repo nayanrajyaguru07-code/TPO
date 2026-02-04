@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placements - PMS Admin</title>
+    <link rel="stylesheet" href="../assets/style.css">
+    <style>
+        .stats-table th,
+        .stats-table td {
+            text-align: center;
+        }
+
+        .stats-table td:nth-child(1) {
+            text-align: left;
+            /* Company Name */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Admin</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="companies.html">Companies</a>
+                <a href="jobs.html">Jobs</a>
+                <a href="students.html">Students</a>
+                <a href="attendance.html">Attendance</a>
+                <a href="placements.html" class="active">Placements</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Placement Management & Reports</h2>
+                <div class="user-info">
+                    <span id="user-name">Admin</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+
+                <div class="card">
+                    <h3>Company Placement Stats (Yearly Report)</h3>
+                    <p style="color:#666; font-size:0.9rem; margin-bottom:15px;">Overview of student applications and
+                        selections per company.</p>
+                    <table class="stats-table" id="placement-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Total Jobs</th>
+                                <th>Applications</th>
+                                <th>Total Placed</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Modal for Marking Placed Students -->
+                <div id="placed-modal" class="card" style="display: none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3 id="modal-company-name">Add Placed Students</h3>
+                        <button class="btn btn-danger" id="close-modal" style="padding:5px 10px;">Close</button>
+                    </div>
+                    <p>Select students who have been <strong>selected</strong> by this company.</p>
+
+                    <form id="placed-form">
+                        <input type="hidden" id="modal-company-id">
+                        <div
+                            style="max-height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 10px; margin-bottom: 10px;">
+                            <table style="width:100%;" id="applicants-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:30px;"><input type="checkbox" id="select-all"></th>
+                                        <th>Student Name</th>
+                                        <th>Job Role</th>
+                                        <th>Current Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Applicants loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="submit" class="btn">Confirm Selection</button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            App.checkAuth(['admin', 'superadmin']);
+
+            const tableBody = document.querySelector('#placement-table tbody');
+            const modal = document.getElementById('placed-modal');
+            const applicantsTableBody = document.querySelector('#applicants-table tbody');
+            const selectAll = document.getElementById('select-all');
+
+            // Load Stats
+            async function loadStats() {
+                const response = await App.request('/admin/placements.php');
+                if (response.success) {
+                    if (response.message.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="5">No data available.</td></tr>';
+                        return;
+                    }
+                    tableBody.innerHTML = response.message.map(row => `
+                        <tr>
+                            <td><strong>${row.name}</strong></td>
+                            <td>${row.total_jobs}</td>
+                            <td>${row.total_applications}</td>
+                            <td><span style="color: green; font-weight:bold;">${row.total_placed}</span></td>
+                            <td>
+                                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem;" onclick="openPlacedModal(${row.id}, '${row.name}')">Add Placed</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="5" style="color:red;">Failed to load stats.</td></tr>';
+                }
+            }
+
+            // Open Modal
+            window.openPlacedModal = async (companyId, companyName) => {
+                document.getElementById('modal-company-name').textContent = `Placed Students - ${companyName}`;
+                document.getElementById('modal-company-id').value = companyId;
+                applicantsTableBody.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
+                modal.style.display = 'block';
+                window.scrollTo(0, 0);
+
+                const response = await App.request(`/admin/placements.php?company_id=${companyId}`);
+                if (response.success) {
+                    const applicants = response.message;
+                    if (applicants.length === 0) {
+                        applicantsTableBody.innerHTML = '<tr><td colspan="4">No applicants found for this company.</td></tr>';
+                    } else {
+                        applicantsTableBody.innerHTML = applicants.map(app => `
+                            <tr>
+                                <td><input type="checkbox" name="app_ids" value="${app.application_id}" ${app.status === 'selected' ? 'checked disabled' : ''}></td>
+                                <td>${app.name} <br> <small style="color:#777;">${app.email}</small></td>
+                                <td>${app.job_title}</td>
+                                <td><span class="badge ${app.status}">${app.status}</span></td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            };
+
+            // Select All Logic
+            selectAll.addEventListener('change', (e) => {
+                const checkboxes = document.querySelectorAll('input[name="app_ids"]:not(:disabled)');
+                checkboxes.forEach(cb => cb.checked = e.target.checked);
+            });
+
+            // Submit Placed Students
+            document.getElementById('placed-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const checkboxes = document.querySelectorAll('input[name="app_ids"]:checked:not(:disabled)');
+                const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+
+                if (selectedIds.length === 0) {
+                    App.showAlert('No new students selected.');
+                    return;
+                }
+
+                if (!confirm(`Mark ${selectedIds.length} students as PLACED? This cannot be undone easily.`)) return;
+
+                const response = await App.request('/admin/placements.php', 'POST', { application_ids: selectedIds });
+
+                if (response.success) {
+                    App.showAlert('Students marked as Placed!', 'success');
+                    modal.style.display = 'none';
+                    loadStats(); // Refresh main table
+                } else {
+                    App.showAlert(response.message);
+                }
+            });
+
+            document.getElementById('close-modal').addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+
+            loadStats();
+        });
+    </script>
+</body>
+
+</html>

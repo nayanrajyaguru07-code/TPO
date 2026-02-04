@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Students - PMS Admin</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Admin</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="companies.html">Companies</a>
+                <a href="jobs.html">Jobs</a>
+                <a href="students.html" class="active">Students</a>
+                <a href="attendance.html">Attendance</a>
+                <a href="placements.html">Placements</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Manage Students</h2>
+                <div class="user-info">
+                    <span id="user-name">Admin</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3>Registered Students</h3>
+                        <input type="text" id="search-input" placeholder="Search students..." class="form-control"
+                            style="width: 300px;">
+                    </div>
+
+                    <div id="bulk-actions" style="margin-bottom: 10px; display: none;">
+                        <button class="btn" style="background-color: #4CAF50; margin-right: 10px;"
+                            onclick="bulkVerify('verified')">Verify Selected</button>
+                        <button class="btn btn-danger" onclick="bulkVerify('rejected')">Reject Selected</button>
+                    </div>
+
+                    <table id="students-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Course</th>
+                                <th>Batch</th>
+                                <th>CGPA</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            App.checkAuth(['admin', 'superadmin']);
+
+            const tableBody = document.querySelector('#students-table tbody');
+
+            const bulkActions = document.getElementById('bulk-actions');
+            const selectAll = document.getElementById('select-all');
+
+            async function loadStudents() {
+                const response = await App.request('/admin/students.php');
+                if (response.success) {
+                    tableBody.innerHTML = response.message.map(s => {
+                        let badgeColor = '#ff9800'; // Pending (Orange)
+                        if (s.verification_status === 'verified') badgeColor = '#4CAF50'; // Green
+                        else if (s.verification_status === 'rejected') badgeColor = '#f44336'; // Red
+
+                        // Ensure s.student_id exists (it comes from the JOIN in backend)
+                        // If user has no student profile yet, ID might be null, but our query ensures basic checks
+                        const sid = s.student_id ? s.student_id : '';
+                        const isDisabled = !sid ? 'disabled' : '';
+
+                        let cgpaDisplay = s.cgpa || '-';
+                        let actionButton = '';
+
+                        // Check for pending CGPA (Need to ensure backend returns pending_cgpa)
+                        if (s.pending_cgpa) {
+                            cgpaDisplay += ` <span style="color:orange; font-size:0.8rem;" title="Pending Approval: ${s.pending_cgpa}"><br>New: ${s.pending_cgpa}</span>`;
+                            // Add inline approve button
+                            actionButton = `<button class="btn" style="padding:2px 5px; font-size:0.7rem; background:#2196F3;" onclick="approveCGPA(${s.student_id})">Approve CGPA</button>`;
+                        }
+
+                        return `
+                        <tr>
+                            <td><input type="checkbox" class="student-checkbox" value="${sid}" ${isDisabled}></td>
+                            <td>${s.name}</td>
+                            <td>${s.email}</td>
+                            <td>${s.course || '-'}</td>
+                            <td>${s.batch || '-'}</td>
+                            <td>
+                                ${cgpaDisplay}
+                                ${actionButton ? '<div style="margin-top:2px;">' + actionButton + '</div>' : ''}
+                            </td>
+                            <td>
+                                <span style="padding: 2px 8px; background-color: ${badgeColor}; color: white; border-radius: 4px; font-size: 0.8rem;">
+                                    ${s.verification_status || 'pending'}
+                                </span>
+                            </td>
+                        </tr>
+                    `}).join('');
+
+                    attachCheckboxListeners();
+                }
+            }
+
+            function attachCheckboxListeners() {
+                const checkboxes = document.querySelectorAll('.student-checkbox');
+                checkboxes.forEach(cb => {
+                    cb.addEventListener('change', updateBulkActions);
+                });
+            }
+
+            function updateBulkActions() {
+                const selected = document.querySelectorAll('.student-checkbox:checked');
+                if (selected.length > 0) {
+                    bulkActions.style.display = 'block';
+                } else {
+                    bulkActions.style.display = 'none';
+                }
+            }
+
+            selectAll.addEventListener('change', (e) => {
+                const checkboxes = document.querySelectorAll('.student-checkbox');
+                checkboxes.forEach(cb => {
+                    if (!cb.disabled) cb.checked = e.target.checked;
+                });
+                updateBulkActions();
+            });
+
+            window.bulkVerify = async (status) => {
+                const selected = Array.from(document.querySelectorAll('.student-checkbox:checked')).map(cb => cb.value);
+                if (selected.length === 0) return;
+
+                if (!confirm(`Are you sure you want to mark ${selected.length} students as ${status}?`)) return;
+
+                const response = await App.request('/admin/verify_students.php', 'POST', { ids: selected, status });
+
+                if (response.success) {
+                    App.showAlert(`Students marked as ${status}`, 'success');
+                    loadStudents();
+                    selectAll.checked = false;
+                    bulkActions.style.display = 'none';
+                } else {
+                    App.showAlert(response.message || 'Action failed');
+                }
+            };
+
+            window.approveCGPA = async (id) => {
+                if (!confirm('Approve CGPA Update for this student?')) return;
+                const response = await App.request('/admin/verify_students.php', 'POST', { id: id, action: 'approve_cgpa' });
+                if (response.success) {
+                    App.showAlert('CGPA Updated Successfully', 'success');
+                    loadStudents();
+                } else {
+                    App.showAlert(response.message || 'Failed to approve');
+                }
+            };
+
+            loadStudents();
+
+            // Search Functionality
+            const searchInput = document.getElementById('search-input');
+            const studentsTable = document.querySelector('#students-table'); // Helper for scoping
+
+            searchInput.addEventListener('keyup', () => {
+                const filter = searchInput.value.toLowerCase();
+                const rows = tableBody.getElementsByTagName('tr');
+
+                Array.from(rows).forEach(row => {
+                    const name = row.cells[0].textContent.toLowerCase();
+                    const email = row.cells[1].textContent.toLowerCase();
+                    const course = row.cells[2].textContent.toLowerCase();
+
+                    if (name.includes(filter) || email.includes(filter) || course.includes(filter)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

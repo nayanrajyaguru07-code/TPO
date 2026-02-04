@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - PMS</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Student</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html" class="active">Dashboard</a>
+                <a href="profile.html">My Profile</a>
+                <a href="jobs.html">View Jobs</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Dashboard</h2>
+                <div class="user-info">
+                    <span id="user-name">Student</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <h3>Welcome Back</h3>
+                    <p>Track your applications and update your profile.</p>
+                </div>
+
+                <div class="card">
+                    <h3>My Applications</h3>
+                    <table id="applications-table">
+                        <thead>
+                            <tr>
+                                <th>Job Title</th>
+                                <th>Company</th>
+                                <th>Salary</th>
+                                <th>Applied Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = App.checkAuth('student');
+            if (!user) return;
+
+            const tableBody = document.querySelector('#applications-table tbody');
+
+            async function loadApplications() {
+                const response = await App.request('/student/jobs.php?my_applications=true');
+                if (response.success) {
+                    if (response.message.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="5">No applications yet. <a href="jobs.html">Apply now</a>.</td></tr>';
+                    } else {
+                        tableBody.innerHTML = response.message.map(app => `
+                            <tr>
+                                <td>${app.title}</td>
+                                <td>${app.company_name}</td>
+                                <td>${app.salary || '-'}</td>
+                                <td>${new Date(app.applied_at).toLocaleDateString()}</td>
+                                <td><span style="padding: 2px 8px; background: #e3f2fd; color: #2196f3; border-radius: 10px; font-size: 0.8rem;">${app.status}</span></td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            }
+
+            loadApplications();
+        });
+    </script>
+</body>
+
+</html>

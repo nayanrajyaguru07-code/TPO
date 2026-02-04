@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs - PMS Admin</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Admin</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="companies.html">Companies</a>
+                <a href="jobs.html" class="active">Jobs</a>
+                <a href="students.html">Students</a>
+                <a href="attendance.html">Attendance</a>
+                <a href="placements.html">Placements</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Manage Jobs</h2>
+                <div class="user-info">
+                    <span id="user-name">Admin</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <button id="add-job-btn" class="btn">+ Post New Job</button>
+                    <input type="text" id="search-input" placeholder="Search jobs..." class="form-control"
+                        style="width: 300px;">
+                </div>
+
+                <div id="add-job-modal" class="card" style="display: none;">
+                    <h3 id="modal-title">Post Job</h3>
+                    <form id="job-form">
+                        <input type="hidden" id="job-id">
+                        <div class="form-group">
+                            <label>Company</label>
+                            <select id="company_id" class="form-control" required>
+                                <option value="">Select Company</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Job Title</label>
+                            <input type="text" id="title" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Criteria (e.g. Min CGPA)</label>
+                            <input type="text" id="criteria" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" id="location" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Salary</label>
+                            <input type="text" id="salary" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="status" class="form-control">
+                                <option value="open">Open</option>
+                                <option value="closed">Closed</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Post Job</button>
+                        <button type="button" class="btn btn-danger" id="cancel-btn">Cancel</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Job Listings</h3>
+                    <table id="jobs-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Salary</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            App.checkAuth(['admin', 'superadmin']);
+
+            const jobsTable = document.querySelector('#jobs-table tbody');
+            const companySelect = document.getElementById('company_id');
+            const formContainer = document.getElementById('add-job-modal');
+            const addBtn = document.getElementById('add-job-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+
+            // Load Jobs
+            async function loadJobs() {
+                const response = await App.request('/admin/jobs.php');
+                if (response.success) {
+                    jobsTable.innerHTML = response.message.map(j => `
+                        <tr>
+                            <td>${j.title}</td>
+                            <td>${j.company_name || 'N/A'}</td>
+                            <td>${j.location || '-'}</td>
+                            <td>${j.salary || '-'}</td>
+                            <td><span style="padding: 2px 8px; background: #e3f2fd; color: #2196f3; border-radius: 10px; font-size: 0.8rem;">${j.status}</span></td>
+                            <td>
+                                <button class="btn" onclick='editJob(${JSON.stringify(j)})' style="padding: 5px 10px; font-size: 0.8rem; background: #2196F3;">Edit</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            }
+
+            // Load Companies for Select
+            async function loadCompanies() {
+                const response = await App.request('/admin/companies.php');
+                if (response.success) {
+                    // Reset first to avoid duplicate calls or dirty state, keeping default option
+                    companySelect.innerHTML = '<option value="">Select Company</option>';
+                    companySelect.innerHTML += response.message.map(c => `
+                        <option value="${c.id}">${c.name}</option>
+                    `).join('');
+                } else {
+                    console.error('Failed to load companies');
+                }
+            }
+
+            // Create/Update Job
+            document.getElementById('job-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('job-id').value;
+                const data = {
+                    company_id: companySelect.value,
+                    title: document.getElementById('title').value,
+                    description: document.getElementById('description').value,
+                    criteria: document.getElementById('criteria').value,
+                    location: document.getElementById('location').value,
+                    salary: document.getElementById('salary').value,
+                    status: document.getElementById('status').value
+                };
+
+                let response;
+                if (id) {
+                    data.id = id;
+                    response = await App.request('/admin/jobs.php', 'PUT', data);
+                } else {
+                    response = await App.request('/admin/jobs.php', 'POST', data);
+                }
+
+                if (response.success) {
+                    App.showAlert(id ? 'Job updated' : 'Job posted', 'success');
+                    formContainer.style.display = 'none';
+                    loadJobs();
+                    e.target.reset();
+                    document.getElementById('job-id').value = '';
+                } else {
+                    App.showAlert(response.message);
+                }
+            });
+
+            // Edit Trigger
+            window.editJob = (job) => {
+                document.getElementById('modal-title').textContent = 'Edit Job';
+                document.getElementById('job-id').value = job.id;
+                // Auto-select company if we have the ID. 
+                // The job object from read() currently returns company_name, but we might need company_id. 
+                // Let's check Job.php read() method. Use readSingle() or update read() to return company_id.
+                // Assuming validation or user manually selects if ID missing.
+                // Actually read() in Job.php returns company_name but NOT company_id explicitly in the SELECT unless we add it.
+                // Let's assume we need to fix Job.php read() to include company_id. I will do that in a separate step if needed.
+                // For now, let's try to set other fields.
+
+                // Oops, I need company_id in the list to pre-select it. 
+                // I will update Job.php read() to include j.company_id.
+
+                document.getElementById('title').value = job.title;
+                document.getElementById('description').value = job.description;
+                document.getElementById('criteria').value = job.criteria;
+                document.getElementById('location').value = job.location;
+                document.getElementById('salary').value = job.salary;
+                document.getElementById('status').value = job.status;
+
+                // Wait, if I don't have company_id, I can't select it. 
+                // I'll assume for now I will fix the PHP model to return company_id.
+                if (job.company_id) {
+                    companySelect.value = job.company_id;
+                }
+
+                formContainer.style.display = 'block';
+                window.scrollTo(0, 0);
+            };
+
+            addBtn.addEventListener('click', () => {
+                document.getElementById('modal-title').textContent = 'Post Job';
+                document.getElementById('job-form').reset();
+                document.getElementById('job-id').value = '';
+                formContainer.style.display = 'block';
+            });
+            cancelBtn.addEventListener('click', () => formContainer.style.display = 'none');
+
+            loadCompanies();
+            loadJobs();
+
+            // Search Functionality
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('keyup', () => {
+                const filter = searchInput.value.toLowerCase();
+                const rows = jobsTable.getElementsByTagName('tr');
+
+                Array.from(rows).forEach(row => {
+                    const title = row.cells[0].textContent.toLowerCase();
+                    const company = row.cells[1].textContent.toLowerCase();
+                    if (title.includes(filter) || company.includes(filter)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

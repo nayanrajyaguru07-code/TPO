@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Companies - PMS Admin</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">PMS Admin</div>
+            <div class="sidebar-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="companies.html" class="active">Companies</a>
+                <a href="jobs.html">Jobs</a>
+                <a href="students.html">Students</a>
+                <a href="attendance.html">Attendance</a>
+                <a href="placements.html">Placements</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="topbar">
+                <h2>Manage Companies</h2>
+                <div class="user-info">
+                    <span id="user-name">Admin</span>
+                    <button id="logout-btn" class="btn btn-danger"
+                        style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">Logout</button>
+                </div>
+            </div>
+            <div class="content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <button id="add-company-btn" class="btn">+ Add New Company</button>
+                    <input type="text" id="search-input" placeholder="Search companies..." class="form-control"
+                        style="width: 300px;">
+                </div>
+
+                <div id="add-company-modal" class="card" style="display: none;">
+                    <h3 id="modal-title">Add Company</h3>
+                    <form id="company-form">
+                        <input type="hidden" id="company-id">
+                        <div class="form-group">
+                            <label>Company Name</label>
+                            <input type="text" id="name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Website</label>
+                            <input type="url" id="website" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn">Save Company</button>
+                        <button type="button" class="btn btn-danger" id="cancel-btn">Cancel</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Company List</h3>
+                    <table id="companies-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Website</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            App.checkAuth(['admin', 'superadmin']);
+
+            const companiesTable = document.querySelector('#companies-table tbody');
+            const formContainer = document.getElementById('add-company-modal');
+            const addBtn = document.getElementById('add-company-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+
+            // Load Companies
+            async function loadCompanies() {
+                const response = await App.request('/admin/companies.php');
+                if (response.success) {
+                    companiesTable.innerHTML = ''; // Clear existing rows
+                    if (response.message.length === 0) {
+                        companiesTable.innerHTML = '<tr><td colspan="4" style="text-align:center;">No companies found.</td></tr>';
+                    } else {
+                        companiesTable.innerHTML = response.message.map(c => `
+                            <tr>
+                                <td>${c.name}</td>
+                                <td><a href="${c.website}" target="_blank">${c.website || '-'}</a></td>
+                                <td>${c.description || '-'}</td>
+                                <td>
+                                    <button class="btn" onclick='editCompany(${JSON.stringify(c)})' style="padding: 5px 10px; font-size: 0.8rem; margin-right:5px; background: #2196F3;">Edit</button>
+                                    <button class="btn btn-danger" onclick="deleteCompany(${c.id})" style="padding: 5px 10px; font-size: 0.8rem;">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('');
+                    }
+                } else {
+                    companiesTable.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Failed to load companies.</td></tr>';
+                }
+            }
+
+            // Create/Update Company
+            document.getElementById('company-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('company-id').value;
+                const data = {
+                    name: document.getElementById('name').value,
+                    website: document.getElementById('website').value,
+                    description: document.getElementById('description').value
+                };
+
+                let response;
+                if (id) {
+                    data.id = id;
+                    response = await App.request('/admin/companies.php', 'PUT', data); // Use PUT for edit
+                } else {
+                    response = await App.request('/admin/companies.php', 'POST', data);
+                }
+
+                if (response.success) {
+                    App.showAlert(id ? 'Company updated' : 'Company added', 'success');
+                    formContainer.style.display = 'none';
+                    loadCompanies();
+                    e.target.reset();
+                    document.getElementById('company-id').value = ''; // Reset ID
+                } else {
+                    App.showAlert(response.message);
+                }
+            });
+
+            // Edit Trigger
+            window.editCompany = (company) => {
+                document.getElementById('modal-title').textContent = 'Edit Company';
+                document.getElementById('company-id').value = company.id;
+                document.getElementById('name').value = company.name;
+                document.getElementById('website').value = company.website;
+                document.getElementById('description').value = company.description;
+                formContainer.style.display = 'block';
+                window.scrollTo(0, 0);
+            };
+
+            // Delete Company
+            window.deleteCompany = async (id) => {
+                if (confirm('Are you sure?')) {
+                    const response = await App.request(`/admin/companies.php?id=${id}`, 'DELETE');
+                    if (response.success) {
+                        loadCompanies();
+                    } else {
+                        App.showAlert(response.message);
+                    }
+                }
+            };
+
+            addBtn.addEventListener('click', () => {
+                document.getElementById('modal-title').textContent = 'Add Company';
+                document.getElementById('company-form').reset();
+                document.getElementById('company-id').value = '';
+                formContainer.style.display = 'block';
+            });
+            cancelBtn.addEventListener('click', () => formContainer.style.display = 'none');
+
+            loadCompanies();
+
+            // Search Functionality
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('keyup', () => {
+                const filter = searchInput.value.toLowerCase();
+                const rows = companiesTable.getElementsByTagName('tr');
+
+                Array.from(rows).forEach(row => {
+                    const name = row.cells[0].textContent.toLowerCase();
+                    const desc = row.cells[2].textContent.toLowerCase();
+                    if (name.includes(filter) || desc.includes(filter)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>
